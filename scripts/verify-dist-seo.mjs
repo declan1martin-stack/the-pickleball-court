@@ -1,9 +1,23 @@
 /**
  * Post-build checks for the US-only, non-trailing-slash host.
  * Usage: node scripts/verify-dist-seo.mjs
+ *
+ * Extends legacy SEO/crawl checks with hard CI invariants from ./lib/ci-invariants.mjs
+ * (US-only leakage, Amazon tag integrity, Associates hygiene, JSON-LD, catalog refs,
+ * titles/meta, placeholders). No network calls.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+	checkAmazonUsAffiliateTags,
+	checkCatalogProductRefs,
+	checkJsonLdBlocks,
+	checkPlaceholderTokens,
+	checkSitemapAndRoutesUsOnly,
+	checkTitleAndMeta,
+	checkUsOnlyLeakage,
+	isStubPage as isStubPageShared,
+} from './lib/ci-invariants.mjs';
 
 const dist = 'dist';
 const failures = [];
@@ -55,8 +69,17 @@ function routeExists(href) {
 }
 
 function isStubPage(file) {
-	const base = path.basename(file);
-	return /^google[a-z0-9]+\.html$/i.test(base) || base === 'avantlink-verify.html';
+	return isStubPageShared(file);
+}
+
+function walkSources(dir, exts, out = []) {
+	if (!fs.existsSync(dir)) return out;
+	for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+		const full = path.join(dir, entry.name);
+		if (entry.isDirectory()) walkSources(full, exts, out);
+		else if (exts.some((ext) => entry.name.endsWith(ext))) out.push(full);
+	}
+	return out;
 }
 
 const assoc = 'As an Amazon Associate I earn from qualifying purchases.';
@@ -68,19 +91,15 @@ for (const file of htmlFiles) {
 	pagesChecked += 1;
 	const rel = path.relative(dist, file);
 
-	if (html.includes('thepickleballcourt.ca')) failures.push(`${rel}: contains thepickleballcourt.ca`);
-	if (html.includes('thepickleb050-20')) failures.push(`${rel}: contains thepickleb050-20`);
-	if (/hreflang="en-CA"/i.test(html) || /hreflang="en-ca"/i.test(html)) {
-		failures.push(`${rel}: contains hreflang en-CA`);
-	}
-	if (!html.includes('G-WE9TTJLH00')) failures.push(`${rel}: missing G-WE9TTJLH00`);
+	failures.push(...checkUsOnlyLeakage(html, rel));
+	failures.push(...checkAmazonUsAffiliateTags(html, rel));
+	failures.push(...checkJsonLdBlocks(html, rel));
+	failures.push(...checkTitleAndMeta(html, rel));
+	failures.push(...checkPlaceholderTokens(html, rel));
 
 	const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
 	if (!canonical) failures.push(`${rel}: missing canonical`);
 	else {
-		if (!canonical.startsWith('https://uspickleballcourt.com')) {
-			failures.push(`${rel}: canonical is not the US host → ${canonical}`);
-		}
 		const url = new URL(canonical);
 		if (url.pathname !== '/' && url.pathname.endsWith('/')) {
 			failures.push(`${rel}: canonical has a trailing slash → ${canonical}`);
@@ -427,8 +446,24 @@ for (const query of selkirk) {
 	if (/selkirk\s+selkirk/i.test(query)) failures.push(`doubled Selkirk search query: ${query}`);
 }
 
+const htmlRelPaths = htmlFiles.map((file) => relHtml(file));
+const sitemapXml = fs.existsSync(sitemapPath) ? fs.readFileSync(sitemapPath, 'utf8') : '';
+failures.push(...checkSitemapAndRoutesUsOnly({ sitemapXml, htmlRelPaths }));
+
+const gearIds = gear.map((product) => product.id);
+const contentSources = [
+	...walkSources('src/content/articles', ['.md', '.mdx']),
+	...walkSources('src/content/news', ['.md', '.mdx']),
+	...walkSources('src/pages', ['.astro']),
+	...walkSources('src/components', ['.astro']),
+].map((filePath) => ({
+	path: filePath.split(path.sep).join('/'),
+	text: fs.readFileSync(filePath, 'utf8'),
+}));
+failures.push(...checkCatalogProductRefs({ gearIds, sources: contentSources }));
+
 console.log(
-	`Checked ${pagesChecked} HTML files, ${routes.size} routes, ${gear.length} catalog items, ${gearPages.length} gear breadcrumbs, ${selkirk.length} Selkirk search links.`,
+	`Checked ${pagesChecked} HTML files, ${routes.size} routes, ${gear.length} catalog items, ${gearPages.length} gear breadcrumbs, ${selkirk.length} Selkirk search links, ${contentSources.length} source files for product refs.`,
 );
 if (failures.length) {
 	console.error(`\n${failures.length} failure(s):`);
