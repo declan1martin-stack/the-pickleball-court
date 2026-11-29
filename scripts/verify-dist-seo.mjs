@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
 	checkAmazonUsAffiliateTags,
+	checkAssociatesDisclosure,
 	checkCatalogProductRefs,
 	checkJsonLdBlocks,
 	checkPlaceholderTokens,
@@ -82,7 +83,6 @@ function walkSources(dir, exts, out = []) {
 	return out;
 }
 
-const assoc = 'As an Amazon Associate I earn from qualifying purchases.';
 let pagesChecked = 0;
 
 for (const file of htmlFiles) {
@@ -93,6 +93,7 @@ for (const file of htmlFiles) {
 
 	failures.push(...checkUsOnlyLeakage(html, rel));
 	failures.push(...checkAmazonUsAffiliateTags(html, rel));
+	failures.push(...checkAssociatesDisclosure(html, rel));
 	failures.push(...checkJsonLdBlocks(html, rel));
 	failures.push(...checkTitleAndMeta(html, rel));
 	failures.push(...checkPlaceholderTokens(html, rel));
@@ -124,11 +125,6 @@ for (const file of htmlFiles) {
 	if (!hreflangs.some(([, lang]) => lang === 'en-US') || !hreflangs.some(([, lang]) => lang === 'x-default')) {
 		failures.push(`${rel}: missing en-US or x-default hreflang`);
 	}
-
-	const footer = html.match(/<footer\b[\s\S]*<\/footer>/i)?.[0] ?? '';
-	const withoutFooter = html.replace(/<footer\b[\s\S]*<\/footer>/i, '');
-	if (!footer.includes(assoc)) failures.push(`${rel}: Associates sentence missing from footer`);
-	if (withoutFooter.includes(assoc)) failures.push(`${rel}: Associates sentence appears outside footer`);
 
 	const internal = [...html.matchAll(/<a\b[^>]*href="(\/[^"]*)"/g)].map((m) => m[1]);
 	const isCaNewsPage = /^news\/ca-/.test(rel.replace(/\\/g, '/'));

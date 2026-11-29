@@ -113,10 +113,6 @@ export function checkAmazonUsAffiliateTags(html, rel = 'page') {
 	const failures = [];
 	for (const href of extractHrefAttrs(html)) {
 		if (!/amazon\.com/i.test(href)) continue;
-		if (/amazon\.ca/i.test(href)) {
-			failures.push(`${rel}: amazon.ca href leak → ${href}`);
-			continue;
-		}
 		if (!href.includes(`tag=${US_AFFILIATE_TAG}`)) {
 			failures.push(`${rel}: amazon.com href missing tag=${US_AFFILIATE_TAG} → ${href}`);
 		}
