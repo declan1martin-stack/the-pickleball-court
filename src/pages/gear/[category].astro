@@ -11,9 +11,15 @@ import {
 	GEAR_CATEGORY_LABELS,
 } from '../../lib/articles';
 import { getPriceTier, PRICE_TIER_RANK } from '../../lib/products';
-import { absoluteUrl, itemListSchema } from '../../lib/seo';
+import {
+	absoluteUrl,
+	categoryLabelForSchema,
+	itemListSchema,
+	productAdditionalProperties,
+} from '../../lib/seo';
 import { MARKET_COUNTRY, MARKET_LABEL } from '../../lib/site';
 import { marketizeCopy } from '../../lib/marketCopy';
+import { productNegativeNotes, productPositiveNotes } from '../../lib/productSchemaNotes';
 
 export function getStaticPaths() {
 	return GEAR_CATEGORIES.map((category) => ({
@@ -163,6 +169,10 @@ const itemList = itemListSchema({
 		image: product.imageUrl.startsWith('http')
 			? product.imageUrl
 			: absoluteUrl(product.imageUrl),
+		category: categoryLabelForSchema(product.category),
+		additionalProperty: productAdditionalProperties(product),
+		positiveNotes: productPositiveNotes(product.features),
+		negativeNotes: productNegativeNotes(),
 	})),
 });
 ---
