@@ -23,7 +23,7 @@ type WarrantyRule = {
  * Verified claims only. Source URLs recorded at verification time.
  * JOOLA: https://joola.com/pages/warranty (+ FAQs for nets)
  * Six Zero: https://us.sixzeropickleball.com/pages/warranty-and-return-policy
- * Franklin: https://franklinsports.com/warranty
+ * Franklin: https://franklinsports.com/franklin-sports/warranty-claim-form
  * Wilson: https://www.wilson.com/en-us/pages/limited-warranty
  * ONIX: https://www.onixpickleball.com/pages/warranties-registration
  * CRBN: https://crbnpickleball.com/pages/warranty
@@ -54,7 +54,7 @@ const WARRANTY_RULES: WarrantyRule[] = [
 		brands: ['Franklin', 'Franklin Sports'],
 		info: {
 			text: 'Franklin Sports: 90-day limited warranty for defects in materials or workmanship (original purchaser)',
-			sourceUrl: 'https://franklinsports.com/warranty',
+			sourceUrl: 'https://franklinsports.com/franklin-sports/warranty-claim-form',
 		},
 	},
 	{
@@ -85,7 +85,7 @@ const WARRANTY_RULES: WarrantyRule[] = [
 		brands: ['CRBN'],
 		categories: ['paddles', 'bags', 'accessories'],
 		info: {
-			text: 'CRBN paddles, bags, and eyewear: 1-year warranty against manufacturer defects (registration required for retail purchases)',
+			text: 'CRBN paddles, bags, and eyewear: 1-year warranty against manufacturer defects (register within 14 days for retail purchases)',
 			sourceUrl: 'https://crbnpickleball.com/pages/warranty',
 		},
 	},

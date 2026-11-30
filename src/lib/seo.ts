@@ -177,7 +177,7 @@ export function itemListSchema(input: {
 			const image = item.image!.startsWith('http') ? item.image! : absoluteUrl(item.image!);
 			const positiveNotes = item.positiveNotes?.filter(Boolean) ?? [];
 			const negativeNotes = item.negativeNotes?.filter(Boolean) ?? [];
-			const hasReview = positiveNotes.length > 0 && negativeNotes.length > 0;
+			const hasReview = positiveNotes.length > 0 || negativeNotes.length > 0;
 
 			return {
 				'@type': 'ListItem',
@@ -210,8 +210,12 @@ export function itemListSchema(input: {
 										'@type': 'Person',
 										name: 'Deco',
 									},
-									positiveNotes: notesItemList(positiveNotes),
-									negativeNotes: notesItemList(negativeNotes),
+									...(positiveNotes.length > 0
+										? { positiveNotes: notesItemList(positiveNotes) }
+										: {}),
+									...(negativeNotes.length > 0
+										? { negativeNotes: notesItemList(negativeNotes) }
+										: {}),
 								},
 							}
 						: {}),
@@ -314,7 +318,7 @@ export function productSchema(input: {
 	const image = input.image.startsWith('http') ? input.image : absoluteUrl(input.image);
 	const positiveNotes = input.review?.positiveNotes?.filter(Boolean) ?? [];
 	const negativeNotes = input.review?.negativeNotes?.filter(Boolean) ?? [];
-	const hasNotesReview = positiveNotes.length > 0 && negativeNotes.length > 0;
+	const hasNotesReview = positiveNotes.length > 0 || negativeNotes.length > 0;
 
 	return {
 		'@type': 'Product',
@@ -348,8 +352,12 @@ export function productSchema(input: {
 						...(input.review?.datePublished
 							? { datePublished: new Date(input.review.datePublished).toISOString() }
 							: {}),
-						positiveNotes: notesItemList(positiveNotes),
-						negativeNotes: notesItemList(negativeNotes),
+						...(positiveNotes.length > 0
+							? { positiveNotes: notesItemList(positiveNotes) }
+							: {}),
+						...(negativeNotes.length > 0
+							? { negativeNotes: notesItemList(negativeNotes) }
+							: {}),
 					},
 				}
 			: input.review?.reviewBody

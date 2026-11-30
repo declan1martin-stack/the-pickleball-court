@@ -118,7 +118,7 @@ const crumbs = [
 							category: categoryLabelForSchema(product.category),
 							additionalProperty: productAdditionalProperties(product),
 							positiveNotes: productPositiveNotes(product.features),
-							negativeNotes: productNegativeNotes(),
+							negativeNotes: productNegativeNotes(product.id),
 						})),
 					}),
 				]
