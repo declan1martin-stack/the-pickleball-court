@@ -1,4 +1,11 @@
 ---
+/**
+ * JSON-LD emitter. Page ItemLists nest full schema.org Product entries
+ * (name, brand, image, category, additionalProperty, Review with positiveNotes
+ * from features and negativeNotes only when product-specific ProsCons exist)
+ * via `itemListSchema` / `productSchema` in `src/lib/seo.ts`.
+ * Never emit Offer, aggregateRating, or reviewRating for affiliate catalogs.
+ */
 interface Props {
 	data: Record<string, unknown> | Record<string, unknown>[];
 }

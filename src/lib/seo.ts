@@ -120,18 +120,42 @@ export function personSchema(author: Author) {
 	};
 }
 
+function notesItemList(notes: string[]) {
+	return {
+		'@type': 'ItemList',
+		itemListElement: notes.map((note, index) => ({
+			'@type': 'ListItem',
+			position: index + 1,
+			name: note,
+		})),
+	};
+}
+
+export type ProductListItemInput = {
+	name: string;
+	url: string;
+	position: number;
+	image?: string;
+	brand?: string;
+	description?: string;
+	/** schema.org category string, e.g. "Pickleball paddles". */
+	category?: string;
+	/** PropertyValue rows from known gear.json fields. */
+	additionalProperty?: { name: string; value: string }[];
+	/** Pros/cons for Review.positiveNotes / negativeNotes — from ProsCons or features. */
+	positiveNotes?: string[];
+	negativeNotes?: string[];
+};
+
+/**
+ * ItemList for hubs and catalogs. When brand + image are present, nest a full
+ * schema.org Product (no Offer / aggregateRating / reviewRating).
+ */
 export function itemListSchema(input: {
 	name: string;
 	description: string;
 	path: string;
-	items: {
-		name: string;
-		url: string;
-		position: number;
-		image?: string;
-		brand?: string;
-		description?: string;
-	}[];
+	items: ProductListItemInput[];
 }) {
 	return {
 		'@type': 'ItemList',
@@ -139,12 +163,65 @@ export function itemListSchema(input: {
 		description: input.description,
 		url: absoluteUrl(input.path),
 		numberOfItems: input.items.length,
-		itemListElement: input.items.map((item) => ({
-			'@type': 'ListItem',
-			position: item.position,
-			name: item.name,
-			url: item.url,
-		})),
+		itemListElement: input.items.map((item) => {
+			const isProduct = Boolean(item.brand && item.image);
+			if (!isProduct) {
+				return {
+					'@type': 'ListItem',
+					position: item.position,
+					name: item.name,
+					url: item.url,
+				};
+			}
+
+			const image = item.image!.startsWith('http') ? item.image! : absoluteUrl(item.image!);
+			const positiveNotes = item.positiveNotes?.filter(Boolean) ?? [];
+			const negativeNotes = item.negativeNotes?.filter(Boolean) ?? [];
+			const hasReview = positiveNotes.length > 0 || negativeNotes.length > 0;
+
+			return {
+				'@type': 'ListItem',
+				position: item.position,
+				item: {
+					'@type': 'Product',
+					name: item.name,
+					url: item.url,
+					image,
+					brand: {
+						'@type': 'Brand',
+						name: item.brand,
+					},
+					...(item.description ? { description: item.description } : {}),
+					...(item.category ? { category: item.category } : {}),
+					...(item.additionalProperty?.length
+						? {
+								additionalProperty: item.additionalProperty.map((prop) => ({
+									'@type': 'PropertyValue',
+									name: prop.name,
+									value: prop.value,
+								})),
+							}
+						: {}),
+					...(hasReview
+						? {
+								review: {
+									'@type': 'Review',
+									author: {
+										'@type': 'Person',
+										name: 'Deco',
+									},
+									...(positiveNotes.length > 0
+										? { positiveNotes: notesItemList(positiveNotes) }
+										: {}),
+									...(negativeNotes.length > 0
+										? { negativeNotes: notesItemList(negativeNotes) }
+										: {}),
+								},
+							}
+						: {}),
+				},
+			};
+		}),
 	};
 }
 
@@ -225,47 +302,117 @@ export function productSchema(input: {
 	image: string;
 	brand: string;
 	url: string;
+	category?: string;
+	additionalProperty?: { name: string; value: string }[];
 	review?: {
 		author: string;
-		reviewBody: string;
-		datePublished: Date | string;
+		reviewBody?: string;
+		datePublished?: Date | string;
+		positiveNotes?: string[];
+		negativeNotes?: string[];
+		/** Never emit for affiliate catalogs — kept optional and unused by callers. */
 		ratingValue?: number;
 	};
 }) {
-	// No Offer block: affiliate catalogs must not invent live prices/availability.
+	// No Offer / aggregateRating / reviewRating: affiliate catalogs must not invent live prices or ratings.
+	const image = input.image.startsWith('http') ? input.image : absoluteUrl(input.image);
+	const positiveNotes = input.review?.positiveNotes?.filter(Boolean) ?? [];
+	const negativeNotes = input.review?.negativeNotes?.filter(Boolean) ?? [];
+	const hasNotesReview = positiveNotes.length > 0 || negativeNotes.length > 0;
+
 	return {
 		'@type': 'Product',
 		name: input.name,
 		description: input.description,
-		image: input.image,
+		image,
 		brand: {
 			'@type': 'Brand',
 			name: input.brand,
 		},
 		url: input.url,
-		...(input.review
+		...(input.category ? { category: input.category } : {}),
+		...(input.additionalProperty?.length
+			? {
+					additionalProperty: input.additionalProperty.map((prop) => ({
+						'@type': 'PropertyValue',
+						name: prop.name,
+						value: prop.value,
+					})),
+				}
+			: {}),
+		...(hasNotesReview
 			? {
 					review: {
 						'@type': 'Review',
 						author: {
 							'@type': 'Person',
-							name: input.review.author,
+							name: input.review?.author ?? 'Deco',
 						},
-						reviewBody: input.review.reviewBody,
-						datePublished: new Date(input.review.datePublished).toISOString(),
-						...(typeof input.review.ratingValue === 'number'
-							? {
-									reviewRating: {
-										'@type': 'Rating',
-										ratingValue: input.review.ratingValue,
-										bestRating: 5,
-									},
-								}
+						...(input.review?.reviewBody ? { reviewBody: input.review.reviewBody } : {}),
+						...(input.review?.datePublished
+							? { datePublished: new Date(input.review.datePublished).toISOString() }
+							: {}),
+						...(positiveNotes.length > 0
+							? { positiveNotes: notesItemList(positiveNotes) }
+							: {}),
+						...(negativeNotes.length > 0
+							? { negativeNotes: notesItemList(negativeNotes) }
 							: {}),
 					},
 				}
-			: {}),
+			: input.review?.reviewBody
+				? {
+						review: {
+							'@type': 'Review',
+							author: {
+								'@type': 'Person',
+								name: input.review.author,
+							},
+							reviewBody: input.review.reviewBody,
+							...(input.review.datePublished
+								? { datePublished: new Date(input.review.datePublished).toISOString() }
+								: {}),
+						},
+					}
+				: {}),
 	};
+}
+
+/** Build additionalProperty rows from known gear.json fields only. */
+export function productAdditionalProperties(product: {
+	price: string;
+	features: string[];
+	gender?: string;
+	comfortTags?: string[];
+}): { name: string; value: string }[] {
+	const props: { name: string; value: string }[] = [
+		{ name: 'Price tier', value: product.price.trim() },
+	];
+	for (const feature of product.features) {
+		const value = feature.trim();
+		if (value) props.push({ name: 'Feature', value });
+	}
+	if (product.gender && product.gender !== 'unisex') {
+		props.push({ name: 'Gender', value: product.gender });
+	}
+	for (const tag of product.comfortTags ?? []) {
+		if (tag) props.push({ name: 'Comfort', value: tag });
+	}
+	return props;
+}
+
+export function categoryLabelForSchema(category: string): string {
+	const labels: Record<string, string> = {
+		paddles: 'Pickleball paddles',
+		shoes: 'Pickleball shoes',
+		nets: 'Pickleball nets',
+		balls: 'Pickleball balls',
+		bags: 'Pickleball bags',
+		apparel: 'Pickleball apparel',
+		accessories: 'Pickleball accessories',
+		training: 'Pickleball training gear',
+	};
+	return labels[category] ?? `Pickleball ${category}`;
 }
 
 export function reviewSchema(input: {
