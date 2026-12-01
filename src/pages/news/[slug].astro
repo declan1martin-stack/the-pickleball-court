@@ -71,7 +71,7 @@ const shopIntro =
 /**
  * LCP hero: cap srcset at 768w. LH/PSI mobile (≈412 CSS px × high DPR) otherwise
  * selects 960–1200w and balloons transfer (~65 KiB observed). Display is still
- * CSS-scaled via object-cover; quality 70 trims residual delivery bytes.
+ * CSS-scaled via object-cover; quality 50 keeps AVIF near ~24 KiB at 768w.
  */
 const heroLocal = heroImage ? resolveLocalImage(heroImage) : undefined;
 const heroDisplayWidth = Math.min(heroLocal?.width ?? 1200, 1200);
