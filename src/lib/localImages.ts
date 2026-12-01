@@ -25,7 +25,3 @@ export function resolveLocalImage(src: string): ImageMetadata | undefined {
 	const path = src.startsWith('/') ? src : `/${src}`;
 	return byPublicPath.get(path);
 }
-
-export function localImageCount(): number {
-	return byPublicPath.size;
-}

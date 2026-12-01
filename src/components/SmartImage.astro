@@ -16,6 +16,8 @@ interface Props {
 	widths?: number[];
 	/** sizes hint for responsive selection. Required when widths are set. */
 	sizes?: string;
+	/** Astro image quality 1–100. Lower trims bytes on LCP heroes. */
+	quality?: number;
 }
 
 const {
@@ -29,6 +31,7 @@ const {
 	class: className,
 	widths: widthsProp,
 	sizes: sizesProp,
+	quality,
 } = Astro.props;
 
 const remote = /^https?:\/\//i.test(src);
@@ -71,6 +74,7 @@ const sizes =
 			sizes={sizes}
 			formats={['avif', 'webp']}
 			fallbackFormat="jpg"
+			quality={quality}
 			loading={imgLoading}
 			fetchpriority={imgPriority}
 			decoding={decoding}

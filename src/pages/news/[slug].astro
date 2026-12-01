@@ -68,13 +68,20 @@ const shopIntro =
 		? 'These are models we already list — not a live price. Confirm the current listing before you buy.'
 		: `Balls, a grip, and an upgrade paddle from our catalog. Confirm the current listing on ${AMAZON_STORE} before you buy.`;
 
-/** LCP hero: max content column ~48rem; preload AVIF srcset matching <picture>. */
+/**
+ * LCP hero: content column ≤48rem. Widths cover LH/PSI mobile (≈412×1.75≈720)
+ * and 2–3× DPR without forcing a 1200w download on small phones.
+ * quality 70 trims the residual “improve image delivery” bytes.
+ */
 const heroLocal = heroImage ? resolveLocalImage(heroImage) : undefined;
 const heroDisplayWidth = Math.min(heroLocal?.width ?? 1200, 1200);
 const heroDisplayHeight = heroLocal
 	? Math.round((heroDisplayWidth / heroLocal.width) * heroLocal.height)
 	: 675;
-const heroWidths = [480, 768, 1200].filter((w) => w <= Math.max(heroDisplayWidth, heroLocal?.width ?? heroDisplayWidth));
+const heroQuality = 70;
+const heroWidths = [480, 720, 960].filter(
+	(w) => w <= Math.max(heroDisplayWidth, heroLocal?.width ?? heroDisplayWidth),
+);
 const heroSizes = '(max-width: 768px) 100vw, min(48rem, 100vw)';
 const heroPreloadSources = heroLocal
 	? await Promise.all(
@@ -84,13 +91,17 @@ const heroPreloadSources = heroLocal
 					width: w,
 					height: Math.round((w / heroDisplayWidth) * heroDisplayHeight),
 					format: 'avif',
+					quality: heroQuality,
 				});
 				return { src: img.src, w };
 			}),
 		)
 	: [];
+/** Prefer the ~720w candidate as href fallback (PSI/LH mobile DPR sweet spot). */
 const heroPreloadHref =
-	heroPreloadSources.find((s) => s.w === 768)?.src ?? heroPreloadSources[0]?.src;
+	heroPreloadSources.find((s) => s.w === 720)?.src ??
+	heroPreloadSources.find((s) => s.w === 480)?.src ??
+	heroPreloadSources[0]?.src;
 ---
 
 <Layout
@@ -155,9 +166,10 @@ const heroPreloadHref =
 						height={heroDisplayHeight}
 						widths={heroWidths}
 						sizes={heroSizes}
+						quality={heroQuality}
 						loading="eager"
 						fetchpriority="high"
-						decoding="async"
+						decoding="sync"
 						class="aspect-[21/9] w-full rounded-[var(--radius-lg)] object-cover object-[center_35%]"
 					/>
 					{heroCredit && (
