@@ -1,0 +1,46 @@
+---
+/**
+ * MDX `img` override for news posts. Routes markdown images through SmartImage
+ * so body photos get AVIF/WebP, srcset, width/height, and lazy loading.
+ * Does not change article copy — only the render path.
+ */
+import SmartImage from './SmartImage.astro';
+import { resolveLocalImage } from '../lib/localImages';
+
+interface Props {
+	src?: string;
+	alt?: string;
+	width?: number | string;
+	height?: number | string;
+	loading?: 'lazy' | 'eager';
+	class?: string;
+}
+
+const { src = '', alt = '', width, height, loading = 'lazy', class: className } = Astro.props;
+const local = resolveLocalImage(src);
+const parsedW = typeof width === 'string' ? Number.parseInt(width, 10) : width;
+const parsedH = typeof height === 'string' ? Number.parseInt(height, 10) : height;
+const displayWidth = Number.isFinite(parsedW) && (parsedW as number) > 0 ? (parsedW as number) : Math.min(local?.width ?? 1200, 1200);
+const displayHeight =
+	Number.isFinite(parsedH) && (parsedH as number) > 0
+		? (parsedH as number)
+		: local
+			? Math.round((displayWidth / local.width) * local.height)
+			: Math.round((displayWidth * 9) / 16);
+---
+
+{
+	src ? (
+		<SmartImage
+			src={src}
+			alt={alt}
+			width={displayWidth}
+			height={displayHeight}
+			widths={[480, 768, 1200].filter((w) => w <= Math.max(displayWidth, local?.width ?? displayWidth))}
+			sizes="(max-width: 768px) 100vw, min(70ch, 100vw)"
+			loading={loading}
+			decoding="async"
+			class={className ?? 'my-6 h-auto w-full rounded-[var(--radius-lg)]'}
+		/>
+	) : null
+}

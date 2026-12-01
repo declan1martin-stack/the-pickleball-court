@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Self-hosted fonts (same-origin; font-display: swap via fontsource) */
+/* Self-hosted fonts (same-origin; fontsource ships font-display: swap). */
 @import "@fontsource/sora/latin-600.css";
 @import "@fontsource/sora/latin-700.css";
 @import "@fontsource/sora/latin-800.css";
