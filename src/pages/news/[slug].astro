@@ -69,9 +69,9 @@ const shopIntro =
 		: `Balls, a grip, and an upgrade paddle from our catalog. Confirm the current listing on ${AMAZON_STORE} before you buy.`;
 
 /**
- * LCP hero: content column ≤48rem. Widths cover LH/PSI mobile (≈412×1.75≈720)
- * and 2–3× DPR without forcing a 1200w download on small phones.
- * quality 70 trims the residual “improve image delivery” bytes.
+ * LCP hero: cap srcset at 768w. LH/PSI mobile (≈412 CSS px × high DPR) otherwise
+ * selects 960–1200w and balloons transfer (~65 KiB observed). Display is still
+ * CSS-scaled via object-cover; quality 70 trims residual delivery bytes.
  */
 const heroLocal = heroImage ? resolveLocalImage(heroImage) : undefined;
 const heroDisplayWidth = Math.min(heroLocal?.width ?? 1200, 1200);
@@ -79,7 +79,7 @@ const heroDisplayHeight = heroLocal
 	? Math.round((heroDisplayWidth / heroLocal.width) * heroLocal.height)
 	: 675;
 const heroQuality = 70;
-const heroWidths = [480, 720, 960].filter(
+const heroWidths = [480, 640, 768].filter(
 	(w) => w <= Math.max(heroDisplayWidth, heroLocal?.width ?? heroDisplayWidth),
 );
 const heroSizes = '(max-width: 768px) 100vw, min(48rem, 100vw)';
@@ -97,10 +97,10 @@ const heroPreloadSources = heroLocal
 			}),
 		)
 	: [];
-/** Prefer the ~720w candidate as href fallback (PSI/LH mobile DPR sweet spot). */
+/** Prefer 768w as href fallback — matches the largest srcset candidate. */
 const heroPreloadHref =
-	heroPreloadSources.find((s) => s.w === 720)?.src ??
-	heroPreloadSources.find((s) => s.w === 480)?.src ??
+	heroPreloadSources.find((s) => s.w === 768)?.src ??
+	heroPreloadSources.find((s) => s.w === 640)?.src ??
 	heroPreloadSources[0]?.src;
 ---
 

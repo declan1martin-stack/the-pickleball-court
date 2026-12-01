@@ -17,9 +17,8 @@ import {
 	websiteSchema,
 } from '../lib/seo';
 import { MARKET_LABEL, MARKET_PLAYERS, OG_LOCALE, SITE_NAME, site } from '../lib/site';
-/** Critical above-fold faces — preload so text next to LCP does not wait on CSS discovery. */
+/** One critical display face — avoid competing with the LCP image preload. */
 import sora800Woff2 from '@fontsource/sora/files/sora-latin-800-normal.woff2?url';
-import sourceSans400Woff2 from '@fontsource/source-sans-3/files/source-sans-3-latin-400-normal.woff2?url';
 
 interface Props {
 	title: string;
@@ -108,13 +107,6 @@ const graph = {
 		<link
 			rel="preload"
 			href={sora800Woff2}
-			as="font"
-			type="font/woff2"
-			crossorigin
-		/>
-		<link
-			rel="preload"
-			href={sourceSans400Woff2}
 			as="font"
 			type="font/woff2"
 			crossorigin
