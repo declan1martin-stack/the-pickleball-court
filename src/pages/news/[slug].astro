@@ -68,18 +68,29 @@ const shopIntro =
 		? 'These are models we already list — not a live price. Confirm the current listing before you buy.'
 		: `Balls, a grip, and an upgrade paddle from our catalog. Confirm the current listing on ${AMAZON_STORE} before you buy.`;
 
-/** LCP hero: max content column ~48rem; preload AVIF candidate for mobile + desktop. */
-const heroDisplayWidth = 1200;
-const heroWidths = [480, 768, 1200];
-const heroSizes = '(max-width: 768px) 100vw, min(48rem, 100vw)';
+/** LCP hero: max content column ~48rem; preload AVIF srcset matching <picture>. */
 const heroLocal = heroImage ? resolveLocalImage(heroImage) : undefined;
-const heroPreload = heroLocal
-	? await getImage({
-			src: heroLocal,
-			width: 768,
-			format: 'avif',
-		})
-	: undefined;
+const heroDisplayWidth = Math.min(heroLocal?.width ?? 1200, 1200);
+const heroDisplayHeight = heroLocal
+	? Math.round((heroDisplayWidth / heroLocal.width) * heroLocal.height)
+	: 675;
+const heroWidths = [480, 768, 1200].filter((w) => w <= Math.max(heroDisplayWidth, heroLocal?.width ?? heroDisplayWidth));
+const heroSizes = '(max-width: 768px) 100vw, min(48rem, 100vw)';
+const heroPreloadSources = heroLocal
+	? await Promise.all(
+			heroWidths.map(async (w) => {
+				const img = await getImage({
+					src: heroLocal,
+					width: w,
+					height: Math.round((w / heroDisplayWidth) * heroDisplayHeight),
+					format: 'avif',
+				});
+				return { src: img.src, w };
+			}),
+		)
+	: [];
+const heroPreloadHref =
+	heroPreloadSources.find((s) => s.w === 768)?.src ?? heroPreloadSources[0]?.src;
 ---
 
 <Layout
@@ -91,8 +102,14 @@ const heroPreload = heroLocal
 	publishDate={entry.data.date}
 	updatedDate={entry.data.date}
 	preloadImage={
-		heroPreload
-			? { href: heroPreload.src, type: 'image/avif', fetchpriority: 'high' }
+		heroPreloadHref
+			? {
+					href: heroPreloadHref,
+					type: 'image/avif',
+					imagesrcset: heroPreloadSources.map((s) => `${s.src} ${s.w}w`).join(', '),
+					imagesizes: heroSizes,
+					fetchpriority: 'high',
+				}
 			: undefined
 	}
 	jsonLd={articleSchema({
@@ -135,7 +152,7 @@ const heroPreload = heroLocal
 						src={heroImage}
 						alt={heroAlt}
 						width={heroDisplayWidth}
-						height={630}
+						height={heroDisplayHeight}
 						widths={heroWidths}
 						sizes={heroSizes}
 						loading="eager"
