@@ -29,6 +29,14 @@ interface Props {
 	jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 	/** When true, emit noindex (e.g. soft utility pages). Default indexable. */
 	noindex?: boolean;
+	/** Optional LCP image preload (e.g. news hero AVIF). */
+	preloadImage?: {
+		href: string;
+		type?: string;
+		imagesrcset?: string;
+		imagesizes?: string;
+		fetchpriority?: 'high' | 'low' | 'auto';
+	};
 }
 
 const {
@@ -41,6 +49,7 @@ const {
 	updatedDate,
 	jsonLd = [],
 	noindex = false,
+	preloadImage,
 } = Astro.props;
 
 const normalizedPath = normalizePath(canonicalPath);
@@ -113,6 +122,18 @@ const graph = {
 		<meta name="twitter:image" content={imageUrl} />
 
 		<Schema data={graph} />
+
+		{preloadImage && (
+			<link
+				rel="preload"
+				as="image"
+				href={preloadImage.href}
+				type={preloadImage.type}
+				imagesrcset={preloadImage.imagesrcset}
+				imagesizes={preloadImage.imagesizes}
+				fetchpriority={preloadImage.fetchpriority ?? 'high'}
+			/>
+		)}
 
 		<Analytics />
 	</head>
