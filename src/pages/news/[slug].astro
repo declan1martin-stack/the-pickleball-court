@@ -78,7 +78,8 @@ const heroDisplayWidth = Math.min(heroLocal?.width ?? 1200, 1200);
 const heroDisplayHeight = heroLocal
 	? Math.round((heroDisplayWidth / heroLocal.width) * heroLocal.height)
 	: 675;
-const heroQuality = 70;
+/** Sharp AVIF default is already aggressive; 50 keeps texture without the ~47 KiB q70 blob. */
+const heroQuality = 50;
 const heroWidths = [480, 640, 768].filter(
 	(w) => w <= Math.max(heroDisplayWidth, heroLocal?.width ?? heroDisplayWidth),
 );
