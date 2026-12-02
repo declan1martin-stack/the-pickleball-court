@@ -6,6 +6,7 @@ import GearFilters from '../../components/GearFilters.astro';
 import gear from '../../data/gear.json';
 import {
 	getArticlesByCategory,
+	selectGearRailArticles,
 	CATEGORY_PILLARS,
 	GEAR_CATEGORIES,
 	GEAR_CATEGORY_LABELS,
@@ -140,9 +141,10 @@ const products = gear
 		if (tierDiff !== 0) return tierDiff;
 		return a.name.localeCompare(b.name);
 	});
-const relatedArticles = (
-	await getArticlesByCategory(typedCategory as Parameters<typeof getArticlesByCategory>[0])
-).slice(0, 3);
+const relatedArticles = selectGearRailArticles(
+	await getArticlesByCategory(typedCategory as Parameters<typeof getArticlesByCategory>[0]),
+	typedCategory,
+);
 const pillar = CATEGORY_PILLARS[typedCategory];
 const showGearFilters = typedCategory === 'shoes' || typedCategory === 'apparel';
 const categoryOgImage = products[0]?.imageUrl
