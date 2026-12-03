@@ -222,7 +222,7 @@ const itemList = itemListSchema({
 			{pillar && (
 				<p class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
 					Start with our pillar guide:{' '}
-					<a href={pillar.href} class="sentence-link font-bold underline">{pillar.title}</a>
+					<a href={pillar.href} class="sentence-link pillar-guide-link font-bold underline">{pillar.title}</a>
 				</p>
 			)}
 		</div>
@@ -277,3 +277,12 @@ const itemList = itemListSchema({
 		</section>
 	)}
 </Layout>
+
+<style>
+	/* :global(main) so the scope attribute is not required on Layout's <main>.
+	   Inline padding-block beats sentence-link's padding-block: 0 and grows the hit box
+	   without changing the line box, so the callout height and wrap stay put. */
+	:global(main) a.pillar-guide-link {
+		padding-block: 0.75rem;
+	}
+</style>
