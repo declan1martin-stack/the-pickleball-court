@@ -148,8 +148,7 @@ const categoryItemList = itemListSchema({
 /** Same products and order as the Featured Gear grid. */
 const featuredItemList = itemListSchema({
 	name: 'Featured Gear',
-	description:
-		'A mix of value and performance paddles. Price tiers are approximate — confirm the listing before you buy.',
+	description: "Deco's featured pickleball paddle picks.",
 	path: '/',
 	items: featured.map((product, index) => ({
 		name: product.name,
@@ -161,7 +160,7 @@ const featuredItemList = itemListSchema({
 /** Same products and order as the Club-night essentials grid. */
 const essentialsItemList = itemListSchema({
 	name: 'Club-night essentials',
-	description: 'Balls, grips, and a starter set for club night. Price tiers are approximate.',
+	description: 'Gear we bring to club night.',
 	path: '/',
 	items: essentials.map((product, index) => ({
 		name: product.name,
