@@ -144,6 +144,31 @@ const categoryItemList = itemListSchema({
 		description: category.blurb,
 	})),
 });
+
+/** Same products and order as the Featured Gear grid. */
+const featuredItemList = itemListSchema({
+	name: 'Featured Gear',
+	description:
+		'A mix of value and performance paddles. Price tiers are approximate — confirm the listing before you buy.',
+	path: '/',
+	items: featured.map((product, index) => ({
+		name: product.name,
+		url: absoluteUrl(`/gear/${product.category}#${product.id}`),
+		position: index + 1,
+	})),
+});
+
+/** Same products and order as the Club-night essentials grid. */
+const essentialsItemList = itemListSchema({
+	name: 'Club-night essentials',
+	description: 'Balls, grips, and a starter set for club night. Price tiers are approximate.',
+	path: '/',
+	items: essentials.map((product, index) => ({
+		name: product.name,
+		url: absoluteUrl(`/gear/${product.category}#${product.id}`),
+		position: index + 1,
+	})),
+});
 ---
 
 <Layout
@@ -151,7 +176,7 @@ const categoryItemList = itemListSchema({
 	description={homeDescription}
 	ogImage="/og-default.png"
 	canonicalPath="/"
-	jsonLd={categoryItemList}
+	jsonLd={[categoryItemList, featuredItemList, essentialsItemList]}
 >
 	<section class="relative overflow-hidden bg-primary-dark text-white">
 		<div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(46,125,91,0.35),_transparent_45%),radial-gradient(circle_at_bottom_left,_rgba(255,107,53,0.18),_transparent_40%)]" />
