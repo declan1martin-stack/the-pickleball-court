@@ -22,6 +22,33 @@ export async function getArticlesByCategory(
 	return articles.filter((article) => article.data.category === category);
 }
 
+/** Pillar kept on the /gear/balls related-guides rail. */
+const BALLS_RAIL_PIN_SLUG = 'pickleball-balls-buying-guide';
+
+/**
+ * Newest-first articles for a gear category rail.
+ * On balls, keep the buying guide in the rail when a newer article would otherwise fill every slot,
+ * and place it beside the newest guide.
+ */
+export function selectGearRailArticles(
+	articles: ArticleEntry[],
+	category: string,
+	limit = 3,
+): ArticleEntry[] {
+	if (limit < 1) return [];
+	const newest = articles.slice(0, limit);
+	if (category !== 'balls' || limit < 2) return newest;
+
+	const pinned = articles.find((article) => article.data.slug === BALLS_RAIL_PIN_SLUG);
+	if (!pinned || newest.some((article) => article.data.slug === pinned.data.slug)) {
+		return newest;
+	}
+
+	const rest = newest.filter((article) => article.data.slug !== pinned.data.slug);
+	const [lead, ...older] = rest;
+	return lead ? [lead, pinned, ...older.slice(0, limit - 2)] : [pinned];
+}
+
 /** Prefer shared tags, then same category; exclude current slug. */
 export function getRelatedArticles(
 	articles: ArticleEntry[],
