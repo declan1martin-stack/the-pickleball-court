@@ -1,6 +1,7 @@
 ---
 import AffiliateButton from './AffiliateButton.astro';
 import SmartImage from './SmartImage.astro';
+import BeforeYouBuy from './BeforeYouBuy.astro';
 import {
 	getAffiliateUrl,
 	getPriceTier,
@@ -68,6 +69,7 @@ const tier = product ? getPriceTier(product.price) : '';
 					))}
 				</ul>
 				<div class="mt-5 flex flex-col gap-2">
+					<BeforeYouBuy product={product} />
 					<AffiliateButton
 						href={getAffiliateUrl(product)}
 						label={getShopCtaLabel(product, AMAZON_STORE)}

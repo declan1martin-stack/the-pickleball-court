@@ -68,6 +68,19 @@ export const articles = defineCollection({
 		}),
 		tags: z.array(z.string()),
 		faq: z.array(faqSchema),
+		/**
+		 * Optional AI/shopping-agent summary. Rendered near the top of the guide.
+		 * Omit any field rather than guess — specs must already exist in gear.json or verified copy.
+		 */
+		atAGlance: z
+			.object({
+				bestFor: z.string().optional(),
+				notFor: z.string().optional(),
+				priceBand: z.string().optional(),
+				keySpecs: z.array(z.string()).optional(),
+				limits: z.string().optional(),
+			})
+			.optional(),
 	}),
 });
 

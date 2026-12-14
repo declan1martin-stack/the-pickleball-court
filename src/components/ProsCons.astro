@@ -1,12 +1,48 @@
 ---
+import Schema from './Schema.astro';
+
 interface Props {
 	pros: string[];
 	cons: string[];
 	prosTitle?: string;
 	consTitle?: string;
+	/** Opt in to standalone Review JSON-LD. Default false — Product ItemList already nests notes. */
+	includeSchema?: boolean;
 }
 
-const { pros, cons, prosTitle = 'Pros', consTitle = 'Cons' } = Astro.props;
+const { pros, cons, prosTitle = 'Pros', consTitle = 'Cons', includeSchema = false } = Astro.props;
+
+const positiveNotes = pros.map((n) => n.trim()).filter(Boolean);
+const negativeNotes = cons.map((n) => n.trim()).filter(Boolean);
+
+/** schema.org Review notes for AI/shopping agents — no ratings. Opt-in only. */
+const reviewSchema =
+	includeSchema && positiveNotes.length > 0
+		? {
+				'@type': 'Review',
+				author: { '@type': 'Person', name: 'Deco' },
+				positiveNotes: {
+					'@type': 'ItemList',
+					itemListElement: positiveNotes.map((name, index) => ({
+						'@type': 'ListItem',
+						position: index + 1,
+						name,
+					})),
+				},
+				...(negativeNotes.length > 0
+					? {
+							negativeNotes: {
+								'@type': 'ItemList',
+								itemListElement: negativeNotes.map((name, index) => ({
+									'@type': 'ListItem',
+									position: index + 1,
+									name,
+								})),
+							},
+						}
+					: {}),
+			}
+		: null;
 ---
 
 <div class="my-8 grid gap-4 md:grid-cols-2">
@@ -39,3 +75,4 @@ const { pros, cons, prosTitle = 'Pros', consTitle = 'Cons' } = Astro.props;
 		</ul>
 	</section>
 </div>
+{reviewSchema && <Schema data={reviewSchema} />}
