@@ -7,6 +7,9 @@
  * PUBLIC_GA_MEASUREMENT_ID_US (must not be another property's ID).
  *
  *   PUBLIC_GOOGLE_SITE_VERIFICATION=token_from_search_console
+ *
+ * gtag.js loads after window `load` so it does not contend with LCP image
+ * bandwidth on mobile. Hits still queue on dataLayer until the script arrives.
  */
 import { resolveGaMeasurementId } from '../lib/analytics';
 
@@ -17,18 +20,24 @@ const gsc = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
 {gsc && <meta name="google-site-verification" content={gsc} />}
 
 {gaId && (
-	<>
-		<script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}></script>
-		<script is:inline define:vars={{ gaId }}>
-			window.dataLayer = window.dataLayer || [];
-			function gtag() {
-				dataLayer.push(arguments);
-			}
-			window.gtag = gtag;
+	<script is:inline define:vars={{ gaId }}>
+		window.dataLayer = window.dataLayer || [];
+		function gtag() {
+			dataLayer.push(arguments);
+		}
+		window.gtag = gtag;
 
-			function siteRegion() {
-				return 'us';
-			}
+		function siteRegion() {
+			return 'us';
+		}
+
+		function bootGa() {
+			if (document.getElementById('ga4-gtag')) return;
+			const s = document.createElement('script');
+			s.id = 'ga4-gtag';
+			s.async = true;
+			s.src = `https://www.googletagmanager.com/gtag/js?id=${gaId}`;
+			document.head.appendChild(s);
 
 			const region = siteRegion();
 			const hostname = window.location.hostname.replace(/^www\./, '').toLowerCase();
@@ -37,28 +46,33 @@ const gsc = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
 			gtag('config', gaId, {
 				anonymize_ip: true,
 				send_page_view: true,
-				// Custom dims: register site_region + hostname in GA4 Admin → Custom definitions
 				site_region: region,
 				site_hostname: hostname,
 			});
+		}
 
-			document.addEventListener(
-				'click',
-				(event) => {
-					const link = event.target?.closest?.('a[data-affiliate="retail"]');
-					if (!link || typeof window.gtag !== 'function') return;
-					window.gtag('event', 'affiliate_click', {
-						event_category: 'affiliate',
-						event_label: link.dataset.productId || link.href,
-						product_id: link.dataset.productId || undefined,
-						affiliate_partner: link.dataset.affiliatePartner || 'amazon',
-						link_url: link.href,
-						site_region: siteRegion(),
-						transport_type: 'beacon',
-					});
-				},
-				{ capture: true },
-			);
-		</script>
-	</>
+		if (document.readyState === 'complete') {
+			bootGa();
+		} else {
+			window.addEventListener('load', bootGa, { once: true });
+		}
+
+		document.addEventListener(
+			'click',
+			(event) => {
+				const link = event.target?.closest?.('a[data-affiliate="retail"]');
+				if (!link || typeof window.gtag !== 'function') return;
+				window.gtag('event', 'affiliate_click', {
+					event_category: 'affiliate',
+					event_label: link.dataset.productId || link.href,
+					product_id: link.dataset.productId || undefined,
+					affiliate_partner: link.dataset.affiliatePartner || 'amazon',
+					link_url: link.href,
+					site_region: siteRegion(),
+					transport_type: 'beacon',
+				});
+			},
+			{ capture: true },
+		);
+	</script>
 )}

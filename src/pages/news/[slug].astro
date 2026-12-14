@@ -1,11 +1,13 @@
 ---
 import { render } from 'astro:content';
+import { getImage } from 'astro:assets';
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import AuthorBox from '../../components/AuthorBox.astro';
 import RelatedNews from '../../components/RelatedNews.astro';
 import NewsLink from '../../components/NewsLink.astro';
 import SmartImage from '../../components/SmartImage.astro';
+import NewsBodyImage from '../../components/NewsBodyImage.astro';
 import { resolveAuthor, authorPath } from '../../data/authors';
 import {
 	formatNewsDate,
@@ -17,6 +19,7 @@ import {
 	newsSlug,
 	type NewsEntry,
 } from '../../lib/news';
+import { resolveLocalImage } from '../../lib/localImages';
 import { absoluteUrl, articleSchema, clampMetaDescription } from '../../lib/seo';
 import ProductSpotlight from '../../components/ProductSpotlight.astro';
 import MarkdownTable from '../../components/MarkdownTable.astro';
@@ -50,7 +53,7 @@ const relatedNews = getRelatedNews(allNews, entry, 3);
 const isRoundup = entry.data.type === 'roundup';
 const { src: heroImage, alt: heroAlt, credit: heroCredit, creditHref } = newsHeroMedia(entry);
 const ogImage = heroImage ?? '/og-default.png';
-const mdxComponents = { NewsLink, table: MarkdownTable };
+const mdxComponents = { NewsLink, table: MarkdownTable, img: NewsBodyImage };
 const namedShopIds = entry.data.productIds ?? [];
 const fallbackShopIds = [
 	'ball-franklin-x40-outdoor-12',
@@ -64,6 +67,42 @@ const shopIntro =
 	namedShopIds.length > 0
 		? 'These are models we already list — not a live price. Confirm the current listing before you buy.'
 		: `Balls, a grip, and an upgrade paddle from our catalog. Confirm the current listing on ${AMAZON_STORE} before you buy.`;
+
+/**
+ * LCP hero: cap srcset at 768w. LH/PSI mobile (≈412 CSS px × high DPR) otherwise
+ * selects 960–1200w and balloons transfer (~65 KiB observed). Display is still
+ * CSS-scaled via object-cover; quality 50 keeps AVIF near ~24 KiB at 768w.
+ */
+const heroLocal = heroImage ? resolveLocalImage(heroImage) : undefined;
+const heroDisplayWidth = Math.min(heroLocal?.width ?? 1200, 1200);
+const heroDisplayHeight = heroLocal
+	? Math.round((heroDisplayWidth / heroLocal.width) * heroLocal.height)
+	: 675;
+/** Sharp AVIF default is already aggressive; 50 keeps texture without the ~47 KiB q70 blob. */
+const heroQuality = 50;
+const heroWidths = [480, 640, 768].filter(
+	(w) => w <= Math.max(heroDisplayWidth, heroLocal?.width ?? heroDisplayWidth),
+);
+const heroSizes = '(max-width: 768px) 100vw, min(48rem, 100vw)';
+const heroPreloadSources = heroLocal
+	? await Promise.all(
+			heroWidths.map(async (w) => {
+				const img = await getImage({
+					src: heroLocal,
+					width: w,
+					height: Math.round((w / heroDisplayWidth) * heroDisplayHeight),
+					format: 'avif',
+					quality: heroQuality,
+				});
+				return { src: img.src, w };
+			}),
+		)
+	: [];
+/** Prefer 768w as href fallback — matches the largest srcset candidate. */
+const heroPreloadHref =
+	heroPreloadSources.find((s) => s.w === 768)?.src ??
+	heroPreloadSources.find((s) => s.w === 640)?.src ??
+	heroPreloadSources[0]?.src;
 ---
 
 <Layout
@@ -74,6 +113,17 @@ const shopIntro =
 	ogImage={ogImage}
 	publishDate={entry.data.date}
 	updatedDate={entry.data.date}
+	preloadImage={
+		heroPreloadHref
+			? {
+					href: heroPreloadHref,
+					type: 'image/avif',
+					imagesrcset: heroPreloadSources.map((s) => `${s.src} ${s.w}w`).join(', '),
+					imagesizes: heroSizes,
+					fetchpriority: 'high',
+				}
+			: undefined
+	}
 	jsonLd={articleSchema({
 		title: entry.data.title,
 		description: entry.data.summary,
@@ -113,11 +163,14 @@ const shopIntro =
 					<SmartImage
 						src={heroImage}
 						alt={heroAlt}
-						width={1200}
-						height={630}
+						width={heroDisplayWidth}
+						height={heroDisplayHeight}
+						widths={heroWidths}
+						sizes={heroSizes}
+						quality={heroQuality}
 						loading="eager"
 						fetchpriority="high"
-						decoding="async"
+						decoding="sync"
 						class="aspect-[21/9] w-full rounded-[var(--radius-lg)] object-cover object-[center_35%]"
 					/>
 					{heroCredit && (

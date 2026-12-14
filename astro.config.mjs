@@ -21,6 +21,8 @@ export default defineConfig({
   trailingSlash: 'never',
   build: {
     format: 'file',
+    // Avoid a render-blocking /_astro/*.css round-trip on mobile LCP.
+    inlineStylesheets: 'always',
   },
   image: {
     remotePatterns: [
