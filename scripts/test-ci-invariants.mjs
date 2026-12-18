@@ -243,6 +243,58 @@ console.log('CI invariant unit tests\n');
 		),
 		'answer[0] missing text',
 	);
+
+	const productList = (itemUrl) => ({
+		'@context': 'https://schema.org',
+		'@type': 'ItemList',
+		numberOfItems: 1,
+		itemListElement: [
+			{
+				'@type': 'ListItem',
+				position: 1,
+				item: {
+					'@type': 'Product',
+					name: 'Paddle',
+					url: itemUrl,
+					brand: { '@type': 'Brand', name: 'Selkirk' },
+				},
+			},
+		],
+	});
+	assertEmpty(
+		'ItemList product object with US url',
+		checkJsonLdBlocks(
+			`<script type="application/ld+json">${JSON.stringify(productList(`${US_ORIGIN}/gear/paddles`))}</script>`,
+			'product-us.html',
+		),
+	);
+	assertHas(
+		'ItemList product object with .ca url',
+		checkJsonLdBlocks(
+			`<script type="application/ld+json">${JSON.stringify(productList('https://thepickleballcourt.ca/gear/paddles'))}</script>`,
+			'product-ca.html',
+		),
+		'ItemList URL is not US → https://thepickleballcourt.ca/gear/paddles',
+	);
+	assertHas(
+		'ItemList product object with wrong domain',
+		checkJsonLdBlocks(
+			`<script type="application/ld+json">${JSON.stringify(productList('https://example.com/gear/paddles'))}</script>`,
+			'product-other.html',
+		),
+		'ItemList URL is not US → https://example.com/gear/paddles',
+	);
+	assertEmpty(
+		'ItemList notes without urls',
+		checkJsonLdBlocks(
+			`<script type="application/ld+json">${JSON.stringify({
+				'@context': 'https://schema.org',
+				'@type': 'ItemList',
+				itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Stable sweet spot' }],
+			})}</script>`,
+			'notes.html',
+		),
+	);
 }
 
 // --- e) Catalog + meta + placeholders ---

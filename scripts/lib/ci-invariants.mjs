@@ -173,6 +173,22 @@ function isUsUrl(value) {
 	}
 }
 
+/**
+ * URL on a schema.org ListItem. Hubs emit a string `url`. Product catalogs
+ * nest a Thing on `item` (`item.url`). Review-note lists have neither.
+ * Returns null when the entry has no URL string to check.
+ */
+function listItemUrl(entry) {
+	if (!entry || typeof entry !== 'object') return null;
+	if (typeof entry.url === 'string') return entry.url;
+	const item = entry.item;
+	if (typeof item === 'string') return item;
+	if (item && typeof item === 'object' && !Array.isArray(item) && typeof item.url === 'string') {
+		return item.url;
+	}
+	return null;
+}
+
 function walkUrls(node, visit) {
 	if (!node || typeof node !== 'object') return;
 	if (Array.isArray(node)) {
@@ -240,8 +256,8 @@ export function checkJsonLdBlocks(html, rel = 'page') {
 					if (pos !== i + 1) {
 						failures.push(`${rel}: ItemList position at index ${i} is ${pos}, expected ${i + 1}`);
 					}
-					const url = el?.url ?? el?.item;
-					if (url != null && !isUsUrl(String(url))) {
+					const url = listItemUrl(el);
+					if (url != null && !isUsUrl(url)) {
 						failures.push(`${rel}: ItemList URL is not US → ${url}`);
 					}
 				});
